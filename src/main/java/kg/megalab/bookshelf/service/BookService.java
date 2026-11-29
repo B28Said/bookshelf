@@ -9,16 +9,20 @@ import kg.megalab.bookshelf.repository.BookRepository;
 import org.springframework.stereotype.Service;
 import kg.megalab.bookshelf.exception.BusinessRuleException;
 import kg.megalab.bookshelf.exception.ResourceNotFoundException;
+import kg.megalab.bookshelf.repository.LoanRepository;
 
 import java.util.List;
 
 @Service
 public class BookService {
 
+    private final LoanRepository loanRepository;
     private final BookRepository bookRepository;
     private final BookMapper bookMapper;
 
-    public BookService(BookRepository bookRepository, BookMapper bookMapper) {
+    public BookService(BookRepository bookRepository, BookMapper bookMapper, LoanRepository loanRepository) {
+
+        this.loanRepository = loanRepository;
         this.bookRepository = bookRepository;
         this.bookMapper = bookMapper;
     }
@@ -91,6 +95,12 @@ public class BookService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Книга с ID " + id + " не найдена"
                 ));
+        if (loanRepository.existsByBookId(id))
+        {
+            throw new BusinessRuleException(
+                    "У книги есть история выдач, удалить её нельзя"
+            );
+        }
 
         bookRepository.delete(book);
     }

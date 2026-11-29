@@ -1,6 +1,7 @@
 package kg.megalab.bookshelf.entity;
 
 import jakarta.persistence.*;
+import kg.megalab.bookshelf.exception.BusinessRuleException;
 
 @Entity
 @Table(name = "books")
@@ -82,5 +83,29 @@ public class Book {
 
     public int getAvailableCopies() {
         return availableCopies;
+    }
+
+    public void issueCopy()
+    {
+        if (availableCopies <= 0)
+        {
+            throw new BusinessRuleException(
+                    "Нет свободных экземпляров книги: " + title
+            );
+        }
+
+        availableCopies--;
+    }
+
+    public void returnCopy()
+    {
+        if (availableCopies >= totalCopies)
+        {
+            throw new IllegalStateException(
+                    "Все экземпляры уже в библиотеке"
+            );
+        }
+
+        availableCopies++;
     }
 }
