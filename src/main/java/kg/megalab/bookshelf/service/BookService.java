@@ -10,42 +10,55 @@ import org.springframework.stereotype.Service;
 import kg.megalab.bookshelf.exception.BusinessRuleException;
 import kg.megalab.bookshelf.exception.ResourceNotFoundException;
 import kg.megalab.bookshelf.repository.LoanRepository;
+import kg.megalab.bookshelf.entity.Author;
+import kg.megalab.bookshelf.entity.Genre;
+import kg.megalab.bookshelf.repository.AuthorRepository;
+import kg.megalab.bookshelf.repository.GenreRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class BookService {
 
     private final LoanRepository loanRepository;
     private final BookRepository bookRepository;
+    private final AuthorRepository authorRepository;
+    private final GenreRepository genreRepository;
     private final BookMapper bookMapper;
 
-    public BookService(BookRepository bookRepository, BookMapper bookMapper, LoanRepository loanRepository) {
+    public BookService(BookRepository bookRepository, BookMapper bookMapper, LoanRepository loanRepository, AuthorRepository authorRepository, GenreRepository genreRepository) {
 
         this.loanRepository = loanRepository;
         this.bookRepository = bookRepository;
         this.bookMapper = bookMapper;
+        this.authorRepository = authorRepository;
+        this.genreRepository = genreRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<BookResponse> findAll()
     {
-        return bookRepository.findAll()
+        return bookRepository.findAllBy()
                 .stream()
                 .map(bookMapper::toResponse)
                 .toList();
     }
 
-
+    @Transactional(readOnly = true)
     public BookResponse findById(Long id)
     {
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Книга с ID " + id + " не найдена"));
+        Book book = bookRepository.findWithDetailsById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Книга с ID " + id + " не найдена"
+                ));
 
         return bookMapper.toResponse(book);
     }
 
 
-
+    @Transactional
     public BookResponse update(Long id, BookUpdateRequest request)
     {
         Book book = bookRepository.findById(id)
@@ -65,16 +78,22 @@ public class BookService {
                 request.publishedYear()
         );
 
+        book.replaceAuthors(findAuthors(request.authorIds()));
+        book.replaceGenres(findGenres(request.genreIds()));
+
         Book updatedBook = bookRepository.save(book);
 
         return bookMapper.toResponse(updatedBook);
     }
 
 
+
+    @Transactional
     public BookResponse create(BookCreateRequest request)
     {
-        if(bookRepository.existsByIsbn(request.isbn())){
-            throw new IllegalArgumentException("Книга с таким ISBN уже существует");
+        if (bookRepository.existsByIsbn(request.isbn()))
+        {
+            throw new BusinessRuleException("Книга с таким ISBN уже существует");
         }
 
         Book book = new Book(
@@ -83,10 +102,13 @@ public class BookService {
                 request.publishedYear(),
                 request.totalCopies()
         );
-        Book savedBook = bookRepository.save(book);
 
-        return bookMapper.toResponse(savedBook);
+        book.replaceAuthors(findAuthors(request.authorIds()));
+        book.replaceGenres(findGenres(request.genreIds()));
+
+        return bookMapper.toResponse(bookRepository.save(book));
     }
+
 
 
     public void delete(Long id)
@@ -104,5 +126,42 @@ public class BookService {
 
         bookRepository.delete(book);
     }
+
+
+    private List<Author> findAuthors(Set<Long> authorIds)
+    {
+        List<Author> authors = authorRepository.findAllById(authorIds);
+
+        if (authors.size() != authorIds.size())
+        {
+            throw new ResourceNotFoundException(
+                    "Один или несколько авторов не найдены: " + authorIds
+            );
+        }
+
+        return authors;
+    }
+
+
+
+    private List<Genre> findGenres(Set<Long> genreIds)
+    {
+        if (genreIds == null || genreIds.isEmpty())
+        {
+            return List.of();
+        }
+
+        List<Genre> genres = genreRepository.findAllById(genreIds);
+
+        if (genres.size() != genreIds.size())
+        {
+            throw new ResourceNotFoundException(
+                    "Один или несколько жанров не найдены: " + genreIds
+            );
+        }
+
+        return genres;
+    }
+
 
 }

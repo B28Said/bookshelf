@@ -2,6 +2,9 @@ package kg.megalab.bookshelf.entity;
 
 import jakarta.persistence.*;
 import kg.megalab.bookshelf.exception.BusinessRuleException;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Collection;
 
 @Entity
 @Table(name = "books")
@@ -24,6 +27,24 @@ public class Book {
 
     @Column(nullable = false)
     private int availableCopies;
+
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "book_authors",
+            joinColumns = @JoinColumn(name = "book_id"),
+            inverseJoinColumns = @JoinColumn(name = "author_id")
+    )
+    private Set<Author> authors = new HashSet<>();
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "book_genres",
+            joinColumns = @JoinColumn(name = "book_id"),
+            inverseJoinColumns = @JoinColumn(name = "genre_id")
+    )
+    private Set<Genre> genres = new HashSet<>();
+
 
     protected Book() {
     }
@@ -85,6 +106,18 @@ public class Book {
         return availableCopies;
     }
 
+
+    public Set<Author> getAuthors()
+    {
+        return authors;
+    }
+
+    public Set<Genre> getGenres()
+    {
+        return genres;
+    }
+
+
     public void issueCopy()
     {
         if (availableCopies <= 0)
@@ -108,4 +141,34 @@ public class Book {
 
         availableCopies++;
     }
+
+
+    public void addAuthor(Author author)
+    {
+        authors.add(author);
+        author.getBooks().add(this);
+    }
+
+    public void removeAuthor(Author author)
+    {
+        authors.remove(author);
+        author.getBooks().remove(this);
+    }
+
+    public void replaceAuthors(Collection<Author> newAuthors)
+    {
+        for (Author author : new HashSet<>(authors))
+        {
+            removeAuthor(author);
+        }
+
+        newAuthors.forEach(this::addAuthor);
+    }
+
+    public void replaceGenres(Collection<Genre> newGenres)
+    {
+        genres.clear();
+        genres.addAll(newGenres);
+    }
+
 }

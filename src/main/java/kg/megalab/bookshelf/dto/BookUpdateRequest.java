@@ -2,6 +2,10 @@
 package kg.megalab.bookshelf.dto;
 
 import jakarta.validation.constraints.*;
+import java.util.Set;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public record BookUpdateRequest(
         @NotBlank
@@ -18,7 +22,12 @@ public record BookUpdateRequest(
 
         @Min(0)
         @Max(1000)
-        int totalCopies
+        int totalCopies,
+
+        @NotEmpty
+        Set<@NotNull @Positive Long> authorIds,
+
+        Set<@NotNull @Positive Long> genreIds
 )
 {
 }

@@ -2,6 +2,8 @@
 package kg.megalab.bookshelf.entity;
 
 import jakarta.persistence.*;
+import java.util.Set;
+import java.util.HashSet;
 
 @Entity
 @Table(name = "authors")
@@ -15,6 +17,9 @@ public class Author
     private String fullName;
 
     private Integer birthYear;
+
+    @ManyToMany(mappedBy = "authors")
+    private Set<Book> books = new HashSet<>();
 
     protected Author()
     {
@@ -39,6 +44,11 @@ public class Author
     public Integer getBirthYear()
     {
         return birthYear;
+    }
+
+    public Set<Book> getBooks()
+    {
+        return books;
     }
 
     public void updateDetails(String fullName, Integer birthYear)
