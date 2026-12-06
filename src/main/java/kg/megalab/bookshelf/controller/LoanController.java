@@ -7,6 +7,9 @@ import kg.megalab.bookshelf.dto.LoanResponse;
 import kg.megalab.bookshelf.service.LoanService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import kg.megalab.bookshelf.dto.SliceResponse;
 
 @RestController
 @RequestMapping("/api/v1/loans")
@@ -30,5 +33,13 @@ public class LoanController
     public LoanResponse returnBook(@PathVariable Long id)
     {
         return loanService.returnBook(id);
+    }
+
+    @GetMapping("/overdue")
+    public SliceResponse<LoanResponse> findOverdue(
+            @PageableDefault(size = 20, sort = "dueDate") Pageable pageable
+    )
+    {
+        return loanService.findOverdue(pageable);
     }
 }

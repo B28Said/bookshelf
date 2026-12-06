@@ -15,12 +15,20 @@ import kg.megalab.bookshelf.entity.Genre;
 import kg.megalab.bookshelf.repository.AuthorRepository;
 import kg.megalab.bookshelf.repository.GenreRepository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import kg.megalab.bookshelf.dto.PageResponse;
+import kg.megalab.bookshelf.exception.InvalidRequestException;
 import java.util.Set;
+import kg.megalab.bookshelf.dto.BookFilter;
+import java.util.List;
 
 @Service
 public class BookService {
+    private static final Set<String> SORTABLE =
+            Set.of("title", "publishedYear", "availableCopies");
 
     private final LoanRepository loanRepository;
     private final BookRepository bookRepository;
@@ -38,12 +46,35 @@ public class BookService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookResponse> findAll()
+    public PageResponse<BookResponse> findAll(BookFilter filter, Pageable pageable)
     {
-        return bookRepository.findAllBy()
-                .stream()
-                .map(bookMapper::toResponse)
-                .toList();
+        validateSort(pageable);
+
+        if (filter.yearFrom() != null
+                && filter.yearTo() != null
+                && filter.yearFrom() > filter.yearTo())
+        {
+            throw new InvalidRequestException(
+                    "yearFrom не может быть больше yearTo"
+            );
+        }
+
+        Pageable stablePageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by("id"))
+        );
+
+        Page<BookResponse> page = bookRepository.search(
+                filter.authorId(),
+                filter.genreId(),
+                filter.yearFrom(),
+                filter.yearTo(),
+                Boolean.TRUE.equals(filter.onlyAvailable()),
+                stablePageable
+        ).map(bookMapper::toResponse);
+
+        return PageResponse.from(page);
     }
 
     @Transactional(readOnly = true)
@@ -161,6 +192,20 @@ public class BookService {
         }
 
         return genres;
+    }
+
+    private void validateSort(Pageable pageable)
+    {
+        for (Sort.Order order : pageable.getSort())
+        {
+            if (!SORTABLE.contains(order.getProperty()))
+            {
+                throw new InvalidRequestException(
+                        "Сортировка по полю " + order.getProperty()
+                                + " не поддерживается"
+                );
+            }
+        }
     }
 
 

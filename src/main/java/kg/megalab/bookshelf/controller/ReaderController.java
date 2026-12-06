@@ -10,6 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import kg.megalab.bookshelf.service.LoanService;
 import kg.megalab.bookshelf.dto.LoanResponse;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import kg.megalab.bookshelf.dto.PageResponse;
 
 import java.util.List;
 
@@ -59,8 +63,15 @@ public class ReaderController
     }
 
     @GetMapping("/{id}/loans")
-    public List<LoanResponse> findLoans(@PathVariable Long id)
+    public PageResponse<LoanResponse> findLoans(
+            @PathVariable Long id,
+            @PageableDefault(
+                    size = 20,
+                    sort = "issuedAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
+    )
     {
-        return loanService.findByReader(id);
+        return loanService.findByReader(id, pageable);
     }
 }

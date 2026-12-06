@@ -14,13 +14,24 @@ import kg.megalab.bookshelf.repository.ReaderRepository;
 import kg.megalab.bookshelf.repository.LoanRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import kg.megalab.bookshelf.dto.PageResponse;
+import kg.megalab.bookshelf.exception.InvalidRequestException;
+import java.util.Set;
+import org.springframework.data.domain.Slice;
+import kg.megalab.bookshelf.dto.SliceResponse;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @Service
 public class LoanService
 {
+    private static final Set<String> SORTABLE =
+            Set.of("issuedAt", "dueDate", "returnedAt");
+
     private static final int LOAN_DAYS = 14;
 
     private final BookRepository bookRepository;
@@ -87,7 +98,7 @@ public class LoanService
     }
 
     @Transactional(readOnly = true)
-    public List<LoanResponse> findByReader(Long readerId)
+    public PageResponse<LoanResponse> findByReader(Long readerId, Pageable pageable)
     {
         if (!readerRepository.existsById(readerId))
         {
@@ -96,9 +107,53 @@ public class LoanService
             );
         }
 
-        return loanRepository.findByReaderIdOrderByIssuedAtDesc(readerId)
-                .stream()
-                .map(loanMapper::toResponse)
-                .toList();
+        validateSort(pageable);
+
+        Pageable stablePageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by("id"))
+        );
+
+        Page<LoanResponse> page = loanRepository
+                .findByReaderId(readerId, stablePageable)
+                .map(loanMapper::toResponse);
+
+        return PageResponse.from(page);
+    }
+
+
+    private void validateSort(Pageable pageable)
+    {
+        for (Sort.Order order : pageable.getSort())
+        {
+            if (!SORTABLE.contains(order.getProperty()))
+            {
+                throw new InvalidRequestException(
+                        "Сортировка по полю " + order.getProperty()
+                                + " не поддерживается"
+                );
+            }
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public SliceResponse<LoanResponse> findOverdue(Pageable pageable)
+    {
+        validateSort(pageable);
+
+        Pageable stablePageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by("id"))
+        );
+
+        Slice<LoanResponse> slice = loanRepository
+                .findByReturnedAtIsNullAndDueDateBefore(
+                        LocalDate.now(), stablePageable
+                )
+                .map(loanMapper::toResponse);
+
+        return SliceResponse.from(slice);
     }
 }

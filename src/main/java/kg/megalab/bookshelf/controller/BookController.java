@@ -1,5 +1,8 @@
 
 package kg.megalab.bookshelf.controller;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import kg.megalab.bookshelf.dto.PageResponse;
 
 import jakarta.validation.Valid;
 import kg.megalab.bookshelf.dto.BookCreateRequest;
@@ -8,8 +11,7 @@ import kg.megalab.bookshelf.dto.BookUpdateRequest;
 import kg.megalab.bookshelf.service.BookService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
+import kg.megalab.bookshelf.dto.BookFilter;
 
 @RestController
 @RequestMapping("/api/v1/books")
@@ -30,9 +32,12 @@ public class BookController
     }
 
     @GetMapping
-    public List<BookResponse> findAll()
+    public PageResponse<BookResponse> findAll(
+            BookFilter filter,
+            @PageableDefault(size = 20, sort = "title") Pageable pageable
+    )
     {
-        return bookService.findAll();
+        return bookService.findAll(filter, pageable);
     }
 
     @GetMapping("/{id}")

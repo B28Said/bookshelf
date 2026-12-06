@@ -60,4 +60,16 @@ public class GlobalExceptionHandler
         return problem;
     }
 
+    @ExceptionHandler(InvalidRequestException.class)
+    public ProblemDetail handleInvalidRequest(InvalidRequestException ex)
+    {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, ex.getMessage()
+        );
+
+        problem.setTitle("Некорректный запрос");
+
+        return problem;
+    }
+
 }
