@@ -13,7 +13,8 @@ public class ReaderMapper
         return new ReaderResponse(
                 reader.getId(),
                 reader.getFullName(),
-                reader.getEmail()
+                reader.getEmail(),
+                reader.getPhone()
         );
     }
 }

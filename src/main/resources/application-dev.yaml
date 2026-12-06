@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: ${DEV_DB_URL:jdbc:postgresql://localhost:5432/bookshelf_dev}
+
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+    out-of-order: true

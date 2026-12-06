@@ -13,7 +13,11 @@ public record ReaderUpdateRequest(
         @NotBlank
         @Email
         @Size(max = 150)
-        String email
+        String email,
+
+        @NotBlank
+        @Size(max = 20)
+        String phone
 )
 {
 }

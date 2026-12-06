@@ -1,0 +1,2 @@
+ALTER TABLE readers
+    ADD COLUMN phone VARCHAR(20);

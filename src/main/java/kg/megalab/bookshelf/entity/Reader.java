@@ -22,14 +22,18 @@ public class Reader
     @OneToMany(mappedBy = "reader")
     private List<Loan> loans = new ArrayList<>();
 
+    @Column(nullable = false, length = 20)
+    private String phone;
+
     protected Reader()
     {
     }
 
-    public Reader(String fullName, String email)
+    public Reader(String fullName, String email, String phone)
     {
         this.fullName = fullName;
         this.email = email;
+        this.phone = phone;
     }
 
     public List<Loan> getLoans()
@@ -52,10 +56,13 @@ public class Reader
         return email;
     }
 
-    public void updateDetails(String fullName, String email)
+    public String getPhone() { return phone; }
+
+    public void updateDetails(String fullName, String email, String phone)
     {
         this.fullName = fullName;
         this.email = email;
+        this.phone = phone;
     }
 
     public void addLoan(Loan loan)

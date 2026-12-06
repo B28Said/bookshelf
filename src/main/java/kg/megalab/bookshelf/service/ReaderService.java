@@ -39,7 +39,8 @@ public class ReaderService
 
         Reader reader = new Reader(
                 request.fullName(),
-                request.email()
+                request.email(),
+                request.phone()
         );
 
         return readerMapper.toResponse(readerRepository.save(reader));
@@ -72,7 +73,8 @@ public class ReaderService
 
         reader.updateDetails(
                 request.fullName(),
-                request.email()
+                request.email(),
+                request.phone()
         );
 
         return readerMapper.toResponse(reader);
