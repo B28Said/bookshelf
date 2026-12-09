@@ -5,7 +5,8 @@ public record BookFilter(
         Long genreId,
         Integer yearFrom,
         Integer yearTo,
-        Boolean onlyAvailable
+        Boolean onlyAvailable,
+        String title
 )
 {
 }

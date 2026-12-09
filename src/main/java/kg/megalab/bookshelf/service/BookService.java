@@ -24,6 +24,10 @@ import kg.megalab.bookshelf.exception.InvalidRequestException;
 import java.util.Set;
 import kg.megalab.bookshelf.dto.BookFilter;
 import java.util.List;
+import org.springframework.data.jpa.domain.Specification;
+import kg.megalab.bookshelf.specification.BookSpecifications;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class BookService {
@@ -45,6 +49,7 @@ public class BookService {
         this.genreRepository = genreRepository;
     }
 
+
     @Transactional(readOnly = true)
     public PageResponse<BookResponse> findAll(BookFilter filter, Pageable pageable)
     {
@@ -59,23 +64,51 @@ public class BookService {
             );
         }
 
+        List<Specification<Book>> specs = new ArrayList<>();
+
+        if (filter.title() != null && !filter.title().isBlank())
+        {
+            specs.add(BookSpecifications.titleContains(filter.title()));
+        }
+
+        if (filter.authorId() != null)
+        {
+            specs.add(BookSpecifications.hasAuthor(filter.authorId()));
+        }
+
+        if (filter.genreId() != null)
+        {
+            specs.add(BookSpecifications.hasGenre(filter.genreId()));
+        }
+
+        if (filter.yearFrom() != null)
+        {
+            specs.add(BookSpecifications.publishedFrom(filter.yearFrom()));
+        }
+
+        if (filter.yearTo() != null)
+        {
+            specs.add(BookSpecifications.publishedTo(filter.yearTo()));
+        }
+
+        if (Boolean.TRUE.equals(filter.onlyAvailable()))
+        {
+            specs.add(BookSpecifications.available());
+        }
+
         Pageable stablePageable = PageRequest.of(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
                 pageable.getSort().and(Sort.by("id"))
         );
 
-        Page<BookResponse> page = bookRepository.search(
-                filter.authorId(),
-                filter.genreId(),
-                filter.yearFrom(),
-                filter.yearTo(),
-                Boolean.TRUE.equals(filter.onlyAvailable()),
-                stablePageable
-        ).map(bookMapper::toResponse);
+        Page<BookResponse> page = bookRepository
+                .findAll(Specification.allOf(specs), stablePageable)
+                .map(bookMapper::toResponse);
 
         return PageResponse.from(page);
     }
+
 
     @Transactional(readOnly = true)
     public BookResponse findById(Long id)
